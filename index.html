@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeadPing — Never lose a lead</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#182238;font-family:Arial,sans-serif}
+header{background:#101c35;color:white;padding:22px 20px}
+header h2{margin:0;font-size:23px}
+header p{color:#b8c5db;margin:7px 0 0;font-size:13px}
+main{max-width:1000px;margin:auto;padding:20px}
+.welcome{margin-bottom:20px}
+.welcome h2{margin:0 0 6px}
+.muted{color:#78849a;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0}
+.stat,.panel{background:white;border:1px solid #e7ebf2;border-radius:13px;padding:17px}
+.stat small{color:#78849a}
+.stat strong{display:block;font-size:27px;margin-top:9px}
+.stat span{font-size:12px;color:#64748b}
+.panel{margin-top:17px}
+.panel h3{margin:0 0 15px}
+input,select,button{font:inherit}
+input,select{width:100%;padding:13px;border:1px solid #dce2ec;border-radius:8px;background:white;margin:6px 0 12px;color:#182238}
+label{font-size:12px;font-weight:bold;color:#526078}
+button{border:0;border-radius:8px;padding:12px 15px;font-weight:bold;cursor:pointer}
+.primary{background:#2864e8;color:white;width:100%}
+.search{margin-bottom:10px}
+.lead{border:1px solid #e7ebf2;border-radius:10px;padding:14px;margin-top:10px}
+.leadtop{display:flex;justify-content:space-between;gap:8px}
+.lead h4{margin:0 0 5px}
+.lead p{font-size:13px;color:#69758a;margin:6px 0}
+.tag{font-size:11px;padding:5px 8px;background:#edf3ff;color:#285ac4;border-radius:20px;height:max-content}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{font-size:12px;padding:9px}
+.whatsapp{background:#e5f8ed;color:#147c43}
+.delete{background:#fff0f0;color:#c43d3d}
+.empty{text-align:center;color:#8490a3;padding:25px 5px}
+.footer{text-align:center;padding:25px;color:#8993a4;font-size:12px}
+@media(min-width:650px){.stats{grid-template-columns:repeat(4,1fr)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 15px}}
+</style>
+</head>
+<body>
+<header>
+<h2>⚡ LeadPing</h2>
+<p>Never lose a potential customer again.</p>
+</header>
+<main>
+<div class="welcome">
+<h2>Your dashboard 👋</h2>
+<div class="muted">Manage your leads and stay on top of follow-ups.</div>
+</div>
+
+<div class="stats">
+<div class="stat"><small>Total leads</small><strong id="total">0</strong><span>All customers</span></div>
+<div class="stat"><small>New leads</small><strong id="new">0</strong><span>Awaiting contact</span></div>
+<div class="stat"><small>Follow-ups today</small><strong id="today">0</strong><span>Due today or overdue</span></div>
+<div class="stat"><small>Won deals</small><strong id="won">0</strong><span>Converted customers</span></div>
+</div>
+
+<section class="panel">
+<h3>＋ Add a new lead</h3>
+<form id="leadForm">
+<div class="formgrid">
+<div><label>Customer name *</label><input id="name" placeholder="e.g. Ahmed Khan" required></div>
+<div><label>Phone number *</label><input id="phone" placeholder="e.g. +923001234567" required></div>
+<div><label>Interested in</label><input id="interest" placeholder="e.g. 5 marla house"></div>
+<div><label>Lead source</label>
+<select id="source"><option>WhatsApp</option><option>Facebook</option><option>Website</option><option>Referral</option><option>Phone call</option><option>Other</option></select></div>
+<div><label>Follow-up date</label><input type="date" id="date"></div>
+<div><label>Lead status</label>
+<select id="status"><option>New</option><option>Contacted</option><option>Interested</option><option>Negotiating</option><option>Won</option><option>Lost</option></select></div>
+</div>
+<label>Notes</label>
+<input id="notes" placeholder="Additional customer details...">
+<button class="primary" type="submit">Save lead</button>
+</form>
+</section>
+
+<section class="panel">
+<h3>Your leads</h3>
+<input class="search" id="search" placeholder="🔍 Search by customer name or phone...">
+<div id="leads"></div>
+</section>
+<div class="footer">LeadPing © 2026 · Built for better follow-ups.</div>
+</main>
+<script>
+let leads=[];
+try{leads=JSON.parse(localStorage.getItem("leadping_leads")||"[]")}catch(e){leads=[]}
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("leadping_leads",JSON.stringify(leads));render()}
+function render(){
+const today=new Date().toISOString().slice(0,10);
+$("total").textContent=leads.length;
+$("new").textContent=leads.filter(x=>x.status==="New").length;
+$("today").textContent=leads.filter(x=>x.date&&x.date<=today&&x.status!=="Won"&&x.status!=="Lost").length;
+$("won").textContent=leads.filter(x=>x.status==="Won").length;
+const q=$("search").value.toLowerCase();
+const shown=leads.filter(x=>(x.name+" "+x.phone).toLowerCase().includes(q));
+$("leads").innerHTML=shown.length?shown.map(x=>`
+<div class="lead">
+<div class="leadtop"><div><h4>${esc(x.name)}</h4><span class="muted">${esc(x.phone)}</span></div><span class="tag">${esc(x.status)}</span></div>
+<p>Interested in: ${esc(x.interest||"Not specified")}</p>
+<p>Source: ${esc(x.source)} · Follow-up: ${esc(x.date||"Not set")}</p>
+${x.notes?`<p>Notes: ${esc(x.notes)}</p>`:""}
+<div class="actions">
+<a href="https://wa.me/${x.phone.replace(/\D/g,"")}" target="_blank" rel="noopener"><button class="whatsapp">WhatsApp</button></a>
+<button onclick="changeStatus('${x.id}')">Change status</button>
+<button class="delete" onclick="removeLead('${x.id}')">Delete</button>
+</div></div>`).join(""):'<div class="empty">No leads yet. Add your first customer above!</div>';
+}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("leadForm").addEventListener("submit",e=>{
+e.preventDefault();
+leads.unshift({id:Date.now().toString(),name:$("name").value.trim(),phone:$("phone").value.trim(),interest:$("interest").value.trim(),source:$("source").value,date:$("date").value,status:$("status").value,notes:$("notes").value.trim()});
+save();e.target.reset();
+});
+$("search").addEventListener("input",render);
+function removeLead(id){
+if(confirm("Delete this lead?")){leads=leads.filter(x=>x.id!==id);save()}
+}
+function changeStatus(id){
+const options=["New","Contacted","Interested","Negotiating","Won","Lost"];
+const lead=leads.find(x=>x.id===id);
+const next=prompt("Enter status: "+options.join(", "),lead.status);
+if(next&&options.includes(next)){lead.status=next;save()}
+else if(next)alert("Please enter a valid status.");
+}
+render();
+</script>
+</body>
+</html>
